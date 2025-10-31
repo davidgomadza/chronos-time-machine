@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Time Machine: Gate to Mars — AANIC Integrated</title>
+<style>
+  :root{--white:#fff;--bg1:#e6f3ff;--bg2:#88c6ff;--accent:#0b6fff;--muted:#5b6f85;--ok:#10b981;--danger:#ef4444}
+  html,body{height:100%;margin:0;font-family:Inter,Segoe UI,Roboto,Arial;background:linear-gradient(180deg,var(--white) 0%,var(--bg1)35%,var(--bg2)100%);color:#062033}
+  .app{display:grid;grid-template-columns:1fr 420px;gap:14px;padding:18px;height:100vh;box-sizing:border-box}
+  header{grid-column:1/-1;display:flex;align-items:center;gap:12px}
+  .logo{width:60px;height:60px;border-radius:12px;background:linear-gradient(135deg,#0b6fff,#8b5cf6);display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;font-size:18px}
+  h1{margin:0;font-size:20px}
+  .main{background:rgba(255,255,255,0.95);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:12px;box-shadow:0 6px 30px rgba(9,30,63,0.08)}
+  .panel{background:#fff;border-radius:10px;padding:10px;border:1px solid rgba(6,32,58,0.06)}
+  input,select,textarea,button{font-size:13px}
+  input[type=text],select,textarea{padding:8px;border-radius:8px;border:1px solid rgba(6,32,58,0.08);background:transparent;color:inherit}
+  button{padding:8px 10px;border-radius:8px;border:0;background:var(--accent);color:white;cursor:pointer;font-weight:600}
+  .small{font-size:12px;color:var(--muted)}
+  svg{max-width:100%;height:46vh}
+  .log{height:200px;overflow:auto;padding:8px;background:linear-gradient(180deg,#f1f8ff,#ffffff);border-radius:8px;font-family:monospace;font-size:13px;color:#0b3350}
+  .messages{height:28vh;overflow:auto;padding:8px;display:flex;flex-direction:column;gap:8px;background:linear-gradient(180deg,#f8feff,#ffffff);border-radius:8px}
+  .contacts{height:18vh;overflow:auto;display:flex;flex-direction:column;gap:8px}
+  .contact{padding:8px;border-radius:8px;background:transparent;border:1px solid rgba(6,32,58,0.04);cursor:pointer}
+  .coord{font-family:monospace;font-size:13px;color:#0b3350}
+  .aanic-panel{margin-top:12px}
+  .record-list{height:160px;overflow:auto;border:1px solid rgba(6,32,58,0.04);padding:8px;border-radius:8px;background:#f8feff}
+  .btn-ghost{background:transparent;color:var(--accent);border:1px solid rgba(11,111,255,0.12)}
+  .flex{display:flex;gap:8px;align-items:center}
+  @media(max-width:1000px){.app{grid-template-columns:1fr} svg{height:36vh}}
+  .diamond.spin{animation:spin 3s linear infinite}
+  @keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="logo">TM</div>
+      <div style="flex:1">
+        <h1>Time Machine: Gate to Mars — AANIC Integrated</h1>
+        <div class="small">Owner: DavidGomadza • Price: 8 BTC (AGT) or US$100 • AJAX / AJX booking</div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">
+        <div class="small">Coordinates:</div>
+        <div class="coord">000777777777777777777777777777777777777777777777777789000086789028486789028678902888678902841867890286</div>
+      </div>
+    </header>
+
+    <!-- LEFT: main gate and controls -->
+    <main class="main">
+      <div>
+        <!-- UTC Live + Go-to controls -->
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap">
+          <div id="utcClock" class="small" style="font-weight:700;padding:6px 8px;background:linear-gradient(90deg,#e8f6ff,#ffffff);border-radius:8px">UTC: --/--/---- --:--:--.---</div>
+          <label class="small">Go-to Date (DD/MM/YYYY)</label>
+          <input id="gotoDate" type="text" placeholder="00/00/0000" style="width:120px"/>
+          <label class="small">Time (HH.MM.SS.ms)</label>
+          <input id="gotoTime" type="text" placeholder="00.00.00.000" style="width:140px"/>
+          <button id="applyGoTo">Apply Go-to</button>
+          <div style="margin-left:auto" class="small">Longago: <strong id="longagoShow">12s</strong></div>
+        </div>
+
+        <!-- Gate SVG -->
+        <div style="display:flex;justify-content:center;align-items:center">
+          <svg id="gateSVG" viewBox="-520 -520 1040 1040" aria-label="Time Gate">
+            <g transform="translate(0,220)"><ellipse rx="330" ry="60" fill="rgba(6,32,58,0.06)"/></g>
+            <g id="outerGimbal"><circle r="360" fill="none" stroke="#cfeaff" stroke-width="18" opacity="0.25"/></g>
+            <g id="diamondRing"></g>
+            <g id="portalGroup">
+              <circle r="140" fill="url(#portalGrad)" stroke="#9fd6ff" stroke-width="6"/>
+              <g id="magLining"><circle r="142" fill="none" stroke="#7b5aff" stroke-width="4" stroke-dasharray="6 8" opacity="0.7"/></g>
+              <g id="portalShimmer" style="opacity:0">
+                <path d="M-80 0 A80 80 0 1 1 80 0 A80 80 0 1 1 -80 0" fill="none" stroke="#7dd3fc" stroke-width="3" opacity="0.6"/>
+              </g>
+              <g id="marsPlate" transform="translate(0,0)" style="cursor:pointer">
+                <circle r="48" fill="#ffffff" stroke="#9fd6ff" stroke-width="3"/>
+                <circle r="36" fill="transparent" stroke="#91a7c1" stroke-width="2"/>
+                <text x="0" y="6" fill="#062033" font-size="11" text-anchor="middle" font-weight="700">MARS PLATE</text>
+              </g>
+            </g>
+            <g transform="translate(0,260)"><ellipse rx="86" ry="40" fill="#f0fbff" stroke="#cfeaff" stroke-width="6"/><text x="0" y="6" fill="#0b3b57" font-size="12" text-anchor="middle">SOUTH ENTRANCE</text></g>
+            <defs>
+              <radialGradient id="portalGrad" cx="50%" cy="40%"><stop offset="0%" stop-color="#fff7"/><stop offset="40%" stop-color="#e6f7ff"/><stop offset="100%" stop-color="#cfeaff" stop-opacity="0.95"/></radialGradient>
+            </defs>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Time controls -->
+      <div class="panel">
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+          <div style="flex:1">
+            <div class="small">Travel Mode</div>
+            <select id="modeSelect" style="width:100%;margin-top:6px">
+              <option value="past">Go back 78,000,000,000 years</option>
+              <option value="future">Go forward 78,000,000,000 years</option>
+              <option value="custom">Custom years offset</option>
+            </select>
+          </div>
+          <div style="width:220px">
+            <div class="small">Longago (seconds)</div>
+            <input id="longagoSec" type="text" value="12" style="width:100%;margin-top:6px"/>
+          </div>
+          <div style="width:200px">
+            <div class="small">Price</div>
+            <div style="margin-top:6px;font-weight:700">8 BTC (AGT) or US$100</div>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:12px;margin-top:12px;align-items:center">
+          <div style="flex:1">
+            <label class="small">Departure year</label>
+            <input id="depYear" type="text" placeholder="-78902867890" style="width:100%;margin-top:6px"/>
+          </div>
+          <div style="flex:1">
+            <label class="small">Arrival year</label>
+            <input id="arrYear" type="text" placeholder="7890867890" style="width:100%;margin-top:6px"/>
+          </div>
+          <div style="width:230px">
+            <label class="small">Velocity (years/sec)</label>
+            <input id="vel" type="text" value="1" style="width:100%;margin-top:6px"/>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:10px;margin-top:12px;align-items:center">
+          <button id="calibrateBtn">Calibrate & Start Time Warp</button>
+          <button id="stopBtn" style="background:var(--danger)">Abort</button>
+          <div style="flex:1" class="small">Exact date display will show high-precision values where applicable.</div>
+        </div>
+      </div>
+
+      <!-- Operator log + AANIC record controls -->
+      <div style="display:flex;gap:12px;">
+        <div class="panel" style="flex:1">
+          <div class="small">Operator log</div>
+          <div id="opLog" class="log" style="margin-top:8px">System ready.</div>
+
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button id="standBtn">Stand on Plate</button>
+            <button id="sayBtn">Say "agt"</button>
+            <button id="transitBtn">Execute Transit</button>
+            <button id="recordAanic" class="btn-ghost">Record AANIC Entry</button>
+            <button id="downloadRecords" style="background:#8b5cf6">Download travel_records.json</button>
+          </div>
+        </div>
+
+        <div class="panel" style="width:420px">
+          <div class="small">AANIC Travel Recorder</div>
+          <div class="small" style="margin-top:6px">Records every transit event and allows playback & downloading.</div>
+
+          <div style="margin-top:8px">
+            <div class="small">AANIC Thought Input</div>
+            <textarea id="thoughtInput" placeholder="EM pattern / worts" style="width:100%;height:70px">ikssyrghtnw</textarea>
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <select id="thoughtType">
+                <option value="speech">Speech</option><option value="emotion">Emotion</option><option value="command">Command</option>
+              </select>
+              <input id="resonanceFreq" type="range" min="1" max="100" value="50" style="flex:1"/>
+              <button id="convertBtn" class="btn-ghost">Convert → Word</button>
+            </div>
+          </div>
+
+          <div class="aanic-panel" style="margin-top:10px">
+            <div class="small">Recorded Travels (<span id="recordCount">0</span>)</div>
+            <div id="recordList" class="record-list" style="margin-top:8px">No records yet.</div>
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <button id="refreshRecords" class="btn-ghost">Refresh</button>
+              <button id="clearRecords" class="btn-ghost" style="color:var(--danger)">Clear All</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- RIGHT: AugVT + Mars client area -->
+    <aside>
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div><strong>AugVT Console</strong></div><div class="small">Communication</div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <input id="contactName" type="text" placeholder="New contact name" style="flex:1"/>
+          <button id="addContact">Add</button>
+        </div>
+        <div class="contacts" id="contacts"></div>
+        <div style="margin-top:8px" class="small">My Share Token</div>
+        <div style="display:flex;gap:8px;margin-top:6px">
+          <input id="myToken" type="text" readonly/>
+          <button id="regenToken">Regenerate</button>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-top:10px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div><strong>Chat</strong> (<span id="curContact">(none)</span>)</div><div class="small">Send → Mars</div>
+        </div>
+        <div id="messages" class="messages" style="margin-top:8px"></div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <input id="msgInput" type="text" placeholder="Type message" style="flex:1"/>
+          <button id="sendBtn">Send</button>
+          <button id="sendMars">Send→Mars</button>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-top:10px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div><strong>Mars Inbox</strong></div><div class="small">Auto-reply</div>
+        </div>
+        <div id="marsInbox" class="log" style="margin-top:8px;height:160px">No messages queued to Mars.</div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button id="startMarsClient">Start Mars Client</button>
+          <button id="checkReplies">Check Replies</button>
+          <button id="clearInbox">Clear</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+<script>
+/* Integrated Time Machine + AugVT + AANIC travel recorder
+   - Travel records stored at localStorage key 'travel_records'
+   - Download uses filename 'travel_records.json' as requested
+   - AANIC UI elements draw from uploaded aanic.docx layout/logic. See file reference: 1
+*/
+
+// ---------- Utilities ----------
+function nowUTCParts(){ const d=new Date(); return {year:d.getUTCFullYear(),month:d.getUTCMonth()+1,date:d.getUTCDate(),hours:d.getUTCHours(),minutes:d.getUTCMinutes(),seconds:d.getUTCSeconds(),ms:d.getUTCMilliseconds()}; }
+function pad(n,l=2){ n=''+n; while(n.length<l) n='0'+n; return n; }
+function nowUTCString(){ const p=nowUTCParts(); return `${pad(p.date,2)}/${pad(p.month,2)}/${pad(p.year,4)} ${pad(p.hours,2)}:${pad(p.minutes,2)}:${pad(p.seconds,2)}.${pad(p.ms,3)} UTC`; }
+function toast(msg){ const t=document.createElement('div'); t.textContent=msg; t.style.position='fixed'; t.style.right='18px'; t.style.bottom='18px'; t.style.background='rgba(6,32,58,0.9)'; t.style.color='white'; t.style.padding='8px 10px'; t.style.borderRadius='8px'; t.style.zIndex=9999; document.body.appendChild(t); setTimeout(()=>t.remove(),2500); }
+
+// ---------- UTC clock & prefill ----------
+(function startClock(){
+  function update(){
+    const u = nowUTCParts();
+    document.getElementById('utcClock').textContent = 'UTC: ' + pad(u.date,2)+'/'+pad(u.month,2)+'/'+pad(u.year,4)+'  '+pad(u.hours,2)+':'+pad(u.minutes,2)+':'+pad(u.seconds,2)+'.'+pad(u.ms,3);
+    // prefill if empty first load
+    if(!window._prefilled){
+      document.getElementById('gotoDate').value = pad(u.date,2)+'/'+pad(u.month,2)+'/'+pad(u.year,4);
+      document.getElementById('gotoTime').value = pad(u.hours,2)+'.'+pad(u.minutes,2)+'.'+pad(u.seconds,2)+'.'+pad(u.ms,3);
+      document.getElementById('depYear').value = '0';
+      document.getElementById('arrYear').value = '7890867890';
+      window._prefilled = true;
+    }
+  }
+  update();
+  setInterval(update,1000);
+})();
+
+// ---------- Diamond ring ----------
+const diamondRing = document.getElementById('diamondRing');
+const diamondCount = 84;
+function buildDiamonds(){
+  diamondRing.innerHTML='';
+  const radius = 280;
+  for(let i=0;i<diamondCount;i++){
+    const a=(i/diamondCount)*Math.PI*2 - Math.PI/2;
+    const x=Math.cos(a)*(radius-40), y=Math.sin(a)*(radius-40), rot=(a*180/Math.PI)+90;
+    const g=document.createElementNS('http://www.w3.org/2000/svg','g');
+    g.setAttribute('transform',`translate(${x},${y}) rotate(${rot})`);
+    g.classList.add('diamond');
+    const poly=document.createElementNS('http://www.w3.org/2000/svg','polygon');
+    poly.setAttribute('points','0,-12 6,0 0,12 -6,0');
+    poly.setAttribute('fill','#8fbfe0'); poly.setAttribute('stroke','#6fa3bf'); poly.setAttribute('stroke-width','0.8');
+    g.appendChild(poly);
+    diamondRing.appendChild(g);
+  }
+}
+buildDiamonds();
+function spinDiamonds(on){ document.querySelectorAll('.diamond').forEach((n,i)=>{ if(on) setTimeout(()=>n.classList.add('spin'), i*6); else n.classList.remove('spin'); }); }
+
+// ---------- Gate state & actions ----------
+let gateState = {travelerOnPlate:false,saidAGT:false,calibrating:false};
+document.getElementById('standBtn').addEventListener('click', ()=>{ gateState.travelerOnPlate = !gateState.travelerOnPlate; const plate=document.querySelector('#marsPlate circle'); plate.setAttribute('fill', gateState.travelerOnPlate ? '#f0f8ff' : '#ffffff'); logOp(gateState.travelerOnPlate ? 'Traveler stood on plate' : 'Traveler stepped off'); });
+document.getElementById('sayBtn').addEventListener('click', ()=>{ gateState.saidAGT=true; logOp('Activation word \"agt\" spoken'); toast('agt detected'); });
+
+function logOp(txt){ const el=document.getElementById('opLog'); el.textContent = '['+ (new Date()).toUTCString() +'] '+txt + '\\n' + el.textContent; }
+
+// calibrate/start
+document.getElementById('calibrateBtn').addEventListener('click', ()=>{
+  const vel=document.getElementById('vel').value||'1';
+  document.getElementById('vel').value = vel;
+  document.getElementById('vel').dispatchEvent(new Event('change'));
+  gateState.calibrating=true; spinDiamonds(true); document.querySelector('#portalShimmer').style.opacity='0.6';
+  logOp('Calibration started — vel='+vel+' y/s');
+  setTimeout(()=>{ if(gateState.calibrating){ logOp('Calibration complete — ready'); toast('Calibration complete'); } }, 1400);
+});
+document.getElementById('stopBtn').addEventListener('click', ()=>{ gateState.calibrating=false; spinDiamonds(false); document.querySelector('#portalShimmer').style.opacity='0'; logOp('Calibration aborted'); });
+
+// transit
+document.getElementById('transitBtn').addEventListener('click', ()=>{ const longago = parseInt(document.getElementById('longagoSec').value)||12; document.getElementById('longagoShow').textContent = longago+'s'; if(!gateState.travelerOnPlate){ toast('No traveler on plate'); logOp('Transit denied: no traveler'); return; } if(!gateState.saidAGT){ toast('Activation word not spoken'); logOp('Transit denied: activation word missing'); return; } toast('Longago wait: '+longago+'s'); logOp('Longago enforced: '+longago+'s'); setTimeout(()=>{ performTransit(); }, longago*1000); });
+
+function performTransit(){
+  document.querySelector('#portalShimmer').style.opacity='1';
+  spinDiamonds(true);
+  logOp('Transit sequence initiated');
+  // collect travel meta and auto-record via AANIC recorder
+  setTimeout(()=>{ logOp('Transit complete (UI)'); document.querySelector('#portalShimmer').style.opacity='0'; spinDiamonds(false);
+    // automatic AANIC record of this event
+    const rec = makeTravelRecord('auto');
+    addRecord(rec);
+    renderRecords();
+    toast('Transit complete — AANIC record saved');
+  }, 1800);
+}
+
+// ---------- AANIC travel recorder ----------
+const RECORD_KEY = 'travel_records';
+function loadRecords(){ try{ return JSON.parse(localStorage.getItem(RECORD_KEY)||'[]'); }catch(e){ return []; } }
+function saveRecords(arr){ localStorage.setItem(RECORD_KEY, JSON.stringify(arr)); }
+function addRecord(r){ const arr=loadRecords(); arr.unshift(r); saveRecords(arr); document.getElementById('recordCount').textContent = arr.length; }
+function clearRecords(){ localStorage.removeItem(RECORD_KEY); renderRecords(); toast('Records cleared'); }
+
+function makeTravelRecord(source='manual'){
+  // Build record object with metadata
+  const dep = (document.getElementById('depYear').value||'0').toString();
+  const arr = (document.getElementById('arrYear').value||'0').toString();
+  const vel = document.getElementById('vel').value||'1';
+  const coords = document.getElementById('gateCoords').textContent || '';
+  const owner = (document.getElementById('authKey').value.trim() === 'davidgomadza');
+  const timestamp = (new Date()).toISOString();
+  // attach AANIC thought conversion if present
+  const thought = (document.getElementById('thoughtInput').value || '').trim();
+  const thoughtType = document.getElementById('thoughtType').value || 'speech';
+  const record = {
+    id: 'TR-'+Math.random().toString(36).slice(2,10),
+    source,
+    timestamp,
+    utc_readable: nowUTCString(),
+    coords,
+    depYear: dep,
+    arrYear: arr,
+    velocity_yps: vel,
+    ownerAuthorized: owner,
+    aanic: {
+      thought, thoughtType, resonanceFreq: document.getElementById('resonanceFreq').value || '50'
+    }
+  };
+  return record;
+}
+
+function renderRecords(){
+  const list = loadRecords();
+  const el = document.getElementById('recordList');
+  document.getElementById('recordCount').textContent = list.length;
+  if(list.length===0){ el.innerHTML = '<div class="small">No records yet.</div>'; return; }
+  el.innerHTML = '';
+  list.forEach(r=>{
+    const d = document.createElement('div');
+    d.style.padding='6px'; d.style.borderBottom='1px solid rgba(6,32,58,0.04)';
+    d.innerHTML = `<div style="font-weight:700">${r.id} — ${r.utc_readable}</div>
+      <div class="small">dep:${r.depYear} → arr:${r.arrYear} • vel:${r.velocity_yps} y/s • owner:${r.ownerAuthorized}</div>
+      <div class="small" style="margin-top:6px">AANIC:${r.aanic.thought || '(none)'} (${r.aanic.thoughtType})</div>
+      <div style="margin-top:6px"><button class="btn-ghost" data-id="${r.id}" style="margin-right:6px">View JSON</button><button class="btn-ghost" data-download="${r.id}">Download single</button></div>`;
+    el.appendChild(d);
+  });
+  // attach view handlers
+  el.querySelectorAll('button[data-id]').forEach(b=>{
+    b.addEventListener('click', (ev)=>{
+      const id = ev.currentTarget.getAttribute('data-id');
+      const recs = loadRecords().filter(x=>x.id===id);
+      if(recs.length) alert(JSON.stringify(recs[0], null, 2));
+    });
+  });
+  el.querySelectorAll('button[data-download]').forEach(b=>{
+    b.addEventListener('click', (ev)=>{
+      const id = ev.currentTarget.getAttribute('data-download');
+      const recs = loadRecords().filter(x=>x.id===id);
+      if(recs.length){
+        const blob = new Blob([JSON.stringify(recs[0], null, 2)], {type:'application/json'});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href=url; a.download = `${id}_record.json`; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(url); a.remove(); },150);
+      }
+    });
+  });
+}
+
+// download all records as travel_records.json
+document.getElementById('downloadRecords').addEventListener('click', ()=>{
+  const all = loadRecords();
+  const blob = new Blob([JSON.stringify(all, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href=url; a.download = 'travel_records.json'; document.body.appendChild(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(url); a.remove(); },150);
+  toast('Downloaded travel_records.json ('+all.length+' records)');
+});
+
+// refresh & clear
+document.getElementById('refreshRecords').addEventListener('click', renderRecords);
+document.getElementById('clearRecords').addEventListener('click', ()=>{ if(confirm('Clear all travel records?')){ clearRecords(); } });
+
+// manual record button
+document.getElementById('recordAanic').addEventListener('click', ()=>{
+  const rec = makeTravelRecord('manual');
+  addRecord(rec);
+  renderRecords();
+  toast('AANIC record added');
+});
+
+// initialize records view
+renderRecords();
+
+// ---------- AANIC conversion (simplified, inspired by uploaded aanic.docx) ----------
+// Simulated conversion: map a few known worts to phrases (from doc content)
+// (See AANIC doc snippets used to build UI & conversion logic. 2)
+const conversionMap = {
+  "ikssyrghtnw":"I kiss you right now",
+  "iwntsx":"I want sex",
+  "hlwdym":"Hello how are you my friend",
+  "thbrdsrflyng":"The birds are flying",
+  "mgttjpn":"I am going to Japan"
+};
+
+document.getElementById('convertBtn').addEventListener('click', ()=>{
+  const w = (document.getElementById('thoughtInput').value||'').trim();
+  if(!w){ toast('No thought input'); return; }
+  const out = conversionMap[w] || w.split('').join(''); // naive fallback
+  alert('AANIC conversion result:\\n\\n' + out);
+});
+
+// ---------- AugVT basic functions (same as previous system) ----------
+let contacts = JSON.parse(localStorage.getItem('augvt_contacts')||'[]');
+let chats = JSON.parse(localStorage.getItem('augvt_chats')||'{}');
+function renderContacts(){ const el=document.getElementById('contacts'); el.innerHTML=''; contacts.forEach(c=>{ const d=document.createElement('div'); d.className='contact'; d.textContent=c.name+' — '+c.token; d.addEventListener('click', ()=>{ openChat(c.id); document.querySelectorAll('.contact').forEach(n=>n.classList.remove('active')); d.classList.add('active'); }); el.appendChild(d); }); }
+document.getElementById('addContact').addEventListener('click', ()=>{ const name=document.getElementById('contactName').value.trim(); if(!name) return alert('Enter contact name'); const id='C-'+Math.random().toString(36).slice(2,8); contacts.push({id,name,token:'CT-'+Math.random().toString(36).slice(2,8)}); localStorage.setItem('augvt_contacts', JSON.stringify(contacts)); document.getElementById('contactName').value=''; renderContacts(); toast('Contact added'); });
+renderContacts();
+document.getElementById('regenToken').addEventListener('click', ()=>{ const t='AUGVT-'+Math.random().toString(36).slice(2,10).toUpperCase(); localStorage.setItem('augvt_token', t); document.getElementById('myToken').value=t; toast('Token regenerated'); });
+document.getElementById('myToken').value = localStorage.getItem('augvt_token') || ('AUGVT-'+Math.random().toString(36).slice(2,10).toUpperCase());
+
+function openChat(id){ const c = contacts.find(x=>x.id===id); if(!c) return; document.getElementById('curContact').textContent = c.name; const msgs = chats[id] || []; const view=document.getElementById('messages'); view.innerHTML=''; msgs.forEach(m=>{ const r=document.createElement('div'); r.style.textAlign=m.out?'right':'left'; const s=document.createElement('span'); s.textContent=m.text; s.style.display='inline-block'; s.style.padding='6px'; s.style.borderRadius='8px'; s.style.background=m.out?'#d9f0e6':'#f0f8ff'; r.appendChild(s); view.appendChild(r); }); window.currentChat=id; }
+document.getElementById('sendBtn').addEventListener('click', ()=>{ const t=document.getElementById('msgInput').value.trim(); if(!t) return; if(!window.currentChat) return alert('Open a contact first'); const id=window.currentChat; if(!chats[id]) chats[id]=[]; chats[id].push({text:t,out:true,time:Date.now()}); localStorage.setItem('augvt_chats', JSON.stringify(chats)); openChat(id); document.getElementById('msgInput').value=''; toast('Sent'); });
+document.getElementById('sendMars').addEventListener('click', ()=>{ const t=document.getElementById('msgInput').value.trim(); if(!t) return; const key='mars_inbox_'+'000888888888888888886789028678902867890286789028678888888777666555444333222111000867810236782345678901'; const inbox=JSON.parse(localStorage.getItem(key)||'[]'); inbox.unshift({id:'m-'+Math.random().toString(36).slice(2,9), time:Date.now(), payload:{from:window.currentChat||'operator',text:t}}); localStorage.setItem(key, JSON.stringify(inbox)); document.getElementById('msgInput').value=''; renderMarsInbox(); toast('Queued to Mars'); });
+
+// Mars inbox
+function renderMarsInbox(){ const key='mars_inbox_'+'000888888888888888886789028678902867890286789028678888888777666555444333222111000867810236782345678901'; const inbox=JSON.parse(localStorage.getItem(key)||'[]'); const el=document.getElementById('marsInbox'); if(inbox.length===0){ el.textContent='No messages queued to Mars.'; return; } el.innerHTML=''; inbox.forEach(m=>{ const d=document.createElement('div'); d.style.marginBottom='8px'; d.innerHTML='<div class="small">['+new Date(m.time).toLocaleString()+']</div><div>'+JSON.stringify(m.payload)+'</div>'; el.appendChild(d); }); }
+renderMarsInbox();
+document.getElementById('clearInbox').addEventListener('click', ()=>{ const key='mars_inbox_'+'000888888888888888886789028678902867890286789028678888888777666555444333222111000867810236782345678901'; localStorage.removeItem(key); renderMarsInbox(); toast('Mars inbox cleared'); });
+
+// ---------- small helpers ----------
+document.getElementById('applyGoTo').addEventListener('click', ()=>{
+  const ds=document.getElementById('gotoDate').value.trim(), ts=document.getElementById('gotoTime').value.trim();
+  if(!ds||!ts){ alert('Provide date and time'); return; }
+  // parse dd/mm/yyyy
+  const dps = ds.split('/'); if(dps.length!==3){ alert('Date format DD/MM/YYYY'); return; }
+  const dd=parseInt(dps[0],10), mm=parseInt(dps[1],10), yyyy=parseInt(dps[2],10);
+  const tps = ts.split('.'); if(tps.length<3){ alert('Time format HH.MM.SS.ms'); return; }
+  const hh=parseInt(tps[0],10), mi=parseInt(tps[1],10), ss=parseInt(tps[2],10), ms=parseInt(tps[3]||'0',10);
+  if([dd,mm,yyyy,hh,mi,ss,ms].some(v=>isNaN(v))){ alert('Invalid date/time'); return; }
+  document.getElementById('arrYear').value = String(yyyy);
+  document.getElementById('arrDisplay') && (document.getElementById('arrDisplay').textContent = `${yyyy} (UTC date set)`);
+  logOp('Go-to applied: '+ds+' '+ts);
+  toast('Go-to applied');
+});
+
+// initial log
+logOp('AANIC-integrated Time Machine ready. AANIC source integrated from upload.');
+
+// expose renderRecords for console if needed
+window.renderRecords = renderRecords;
+</script>
+</body>
+</html>
